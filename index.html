@@ -13,7 +13,7 @@
             padding: 20px 15px;
         }
         .app-card {
-            max-width: 500px;
+            max-width: 480px;
             margin: 20px auto;
             background: #ffffff;
             border-radius: 16px;
@@ -24,8 +24,6 @@
         .icon-box { font-size: 48px; margin-bottom: 8px; }
         .header h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
         .header p { font-size: 14px; color: #65676b; }
-
-        /* Form Login */
         .form-group { margin-bottom: 16px; }
         .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: #333; }
         .form-group input {
@@ -48,12 +46,9 @@
             font-weight: 700;
             border-radius: 10px;
             cursor: pointer;
-            transition: background 0.2s;
         }
         .btn-primary:hover { background-color: #0b5ed7; }
         .btn-primary:disabled { background-color: #6c757d; cursor: not-allowed; }
-
-        /* Top Bar User & Logout */
         .user-bar {
             display: flex;
             justify-content: space-between;
@@ -75,7 +70,6 @@
             font-weight: 600;
             cursor: pointer;
         }
-
         .jump-link {
             display: block;
             text-align: center;
@@ -86,8 +80,6 @@
             margin: 16px 0 24px 0;
         }
         hr { border: 0; border-top: 1px solid #e4e6eb; margin: 20px 0; }
-
-        /* Bagian Cek Status */
         .status-section h3 { font-size: 18px; margin-bottom: 6px; }
         .status-section p { font-size: 13px; color: #65676b; margin-bottom: 14px; }
         .search-box { display: flex; gap: 8px; margin-bottom: 16px; }
@@ -109,8 +101,6 @@
             border-radius: 8px;
             cursor: pointer;
         }
-
-        /* Kartu Hasil Pencarian */
         .result-card {
             background-color: #f8f9fa;
             border-left: 5px solid #ffc107;
@@ -162,7 +152,6 @@
 </head>
 <body>
 
-<!-- HALAMAN 1: LOGIN SCREEN -->
 <div id="loginSection" class="app-card">
     <div class="header">
         <div class="icon-box">🔐</div>
@@ -170,22 +159,19 @@
         <p>Masukkan Nomor HP dan Password yang terdaftar di kantor</p>
     </div>
 
-    <form id="loginForm" onsubmit="prosesLogin(event)">
-        <div class="form-group">
-            <label for="loginHp">Nomor HP</label>
-            <input type="tel" id="loginHp" placeholder="Contoh: 08123456789" required>
-        </div>
-        <div class="form-group">
-            <label for="loginPass">Password</label>
-            <input type="password" id="loginPass" placeholder="Masukkan password" required>
-        </div>
-        <button type="submit" id="btnLogin" class="btn-primary">Masuk</button>
-    </form>
+    <div class="form-group">
+        <label for="loginHp">Nomor HP</label>
+        <input type="text" id="loginHp" placeholder="Contoh: 08123456789">
+    </div>
+    <div class="form-group">
+        <label for="loginPass">Password</label>
+        <input type="password" id="loginPass" placeholder="Masukkan password">
+    </div>
+    <button type="button" id="btnLogin" class="btn-primary" onclick="prosesLogin()">Masuk</button>
 
     <div id="loginError" class="alert alert-danger" style="display: none;"></div>
 </div>
 
-<!-- HALAMAN 2: PORTAL UTAMA (TERKUNCI SEBELUM LOGIN) -->
 <div id="portalSection" class="app-card" style="display: none;">
     <div class="user-bar">
         <span>👤 Halo, <strong id="userDisplayName">Supir</strong></span>
@@ -223,12 +209,10 @@
 </div>
 
 <script>
-    // GANTI TEKS DI BAWAH INI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
-    const SCRIPT_URL = "https://google.com/macros/s/AKfycbxhvD97R0mK0JAaUA_OlkjHFo9XGQv6J9XWHrzCR6uFMsIaf98yh4-W3VcZTkzWxriP/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhvD97R0mK0JAaUA_OlkjHFo9XGQv6J9XWHrzCR6uFMsIaf98yh4-W3VcZTkzWxriP/exec";
 
     let cachedData = null;
 
-    // Cek apakah supir sudah pernah login sebelumnya di HP ini
     window.onload = function() {
         const savedUser = localStorage.getItem("armada_user");
         if (savedUser) {
@@ -236,19 +220,24 @@
         }
     };
 
-    async function prosesLogin(e) {
-        e.preventDefault();
+    async function prosesLogin() {
         const noHp = document.getElementById("loginHp").value.trim();
         const password = document.getElementById("loginPass").value.trim();
         const btnLogin = document.getElementById("btnLogin");
         const errorBox = document.getElementById("loginError");
+
+        if (!noHp || !password) {
+            errorBox.innerText = "Harap isi Nomor HP dan Password terlebih dahulu!";
+            errorBox.style.display = "block";
+            return;
+        }
 
         errorBox.style.display = "none";
         btnLogin.innerText = "Memeriksa akun...";
         btnLogin.disabled = true;
 
         try {
-            const url = `${SCRIPT_URL}?action=login&nohp=${encodeURIComponent(noHp)}&password=${encodeURIComponent(password)}`;
+            const url = SCRIPT_URL + "?action=login&nohp=" + encodeURIComponent(noHp) + "&password=" + encodeURIComponent(password);
             const response = await fetch(url);
             const res = await response.json();
 
@@ -260,9 +249,8 @@
                 errorBox.style.display = "block";
             }
         } catch (error) {
-            errorBox.innerText = "Gagal terhubung ke server. Periksa koneksi internet Anda.";
+            errorBox.innerText = "Gagal terhubung ke server: " + error.message;
             errorBox.style.display = "block";
-            console.error(error);
         } finally {
             btnLogin.innerText = "Masuk";
             btnLogin.disabled = false;
@@ -279,8 +267,64 @@
         localStorage.removeItem("armada_user");
         document.getElementById("portalSection").style.display = "none";
         document.getElementById("loginSection").style.display = "block";
-        document.getElementById("loginForm").reset();
+        document.getElementById("loginHp").value = "";
+        document.getElementById("loginPass").value = "";
     }
 
     async function cekStatus() {
         const inputRaw = document.getElementById("searchPlate").value.trim();
+        const inputPlat = inputRaw.toUpperCase().replace(/\s+/g, '');
+        const resultContainer = document.getElementById("resultContainer");
+        const loadingText = document.getElementById("loadingText");
+
+        if (!inputPlat) {
+alert("Silakan masukkan Plat Nomor kendaraan terlebih dahulu!");
+return;
+}
+resultContainer.innerHTML = "";
+loadingText.style.display = "block";
+try {
+if (!cachedData) {
+const response = await fetch(SCRIPT_URL);
+cachedData = await response.json();
+}
+loadingText.style.display = "none";
+const filtered = cachedData.filter(function(item) {
+return item.plat.replace(/\s+/g, '') === inputPlat;
+});
+if (filtered.length === 0) {
+resultContainer.innerHTML = 'Data pengajuan untuk plat nomor ' + inputRaw.toUpperCase() + ' tidak ditemukan.';
+return;
+}
+filtered.forEach(function(item) {
+let badgeClass = "badge";
+let borderColor = "#ffc107";
+const statusLower = item.status.toLowerCase();
+if (statusLower.indexOf("setuju") !== -1) {
+badgeClass = "badge badge-success";
+borderColor = "#198754";
+} else if (statusLower.indexOf("tolak") !== -1) {
+badgeClass = "badge badge-danger";
+borderColor = "#dc3545";
+} else if (statusLower.indexOf("selesai") !== -1) {
+badgeClass = "badge badge-primary";
+borderColor = "#0d6efd";
+}
+const noteHTML = (item.catatan && item.catatan !== "-")
+? 'Catatan Admin: ' + item.catatan + ''
+: "";
+const cardHTML = '' +
+'' +
+'' + item.plat + (item.pengajuan !== "-" ? " — " + item.pengajuan : "") + '' +
+'' + item.status + '' +
+'' +
+'Tanggal: ' + item.tanggal + ' | Pemohon: ' + item.nama + '' +
+noteHTML +
+'';
+resultContainer.insertAdjacentHTML("beforeend", cardHTML);
+});
+} catch (error) {
+loadingText.style.display = "none";
+resultContainer.innerHTML = 'Gagal memuat data. Pastikan koneksi internet lancar.';
+}
+}
