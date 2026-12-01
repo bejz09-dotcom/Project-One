@@ -209,7 +209,7 @@
 </div>
 
 <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhvD97R0mK0JAaUA_OlkjHFo9XGQv6J9XWHrzCR6uFMsIaf98yh4-W3VcZTkzWxriP/exec";
+    const SCRIPT_URL = "https://google.com";
 
     let cachedData = null;
 
@@ -220,7 +220,7 @@
         }
     };
 
-    async function prosesLogin() {
+    function prosesLogin() {
         const noHp = document.getElementById("loginHp").value.trim();
         const password = document.getElementById("loginPass").value.trim();
         const btnLogin = document.getElementById("btnLogin");
@@ -236,25 +236,29 @@
         btnLogin.innerText = "Memeriksa akun...";
         btnLogin.disabled = true;
 
-        try {
-            const url = SCRIPT_URL + "?action=login&nohp=" + encodeURIComponent(noHp) + "&password=" + encodeURIComponent(password);
-            const response = await fetch(url);
-            const res = await response.json();
+        const url = SCRIPT_URL + "?action=login&nohp=" + encodeURIComponent(noHp) + "&password=" + encodeURIComponent(password);
 
-            if (res.status === "success") {
-                localStorage.setItem("armada_user", res.nama);
-                tampilkanPortal(res.nama);
-            } else {
-                errorBox.innerText = res.message || "Nomor HP atau Password salah!";
+        fetch(url)
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(res) {
+                if (res.status === "success") {
+                    localStorage.setItem("armada_user", res.nama);
+                    tampilkanPortal(res.nama);
+                } else {
+                    errorBox.innerText = res.message || "Nomor HP atau Password salah!";
+                    errorBox.style.display = "block";
+                }
+            })
+            .catch(function(error) {
+                errorBox.innerText = "Gagal terhubung ke server: " + error.message;
                 errorBox.style.display = "block";
-            }
-        } catch (error) {
-            errorBox.innerText = "Gagal terhubung ke server: " + error.message;
-            errorBox.style.display = "block";
-        } finally {
-            btnLogin.innerText = "Masuk";
-            btnLogin.disabled = false;
-        }
+            })
+            .finally(function() {
+                btnLogin.innerText = "Masuk";
+                btnLogin.disabled = false;
+            });
     }
 
     function tampilkanPortal(namaUser) {
@@ -271,60 +275,74 @@
         document.getElementById("loginPass").value = "";
     }
 
-    async function cekStatus() {
+    function cekStatus() {
         const inputRaw = document.getElementById("searchPlate").value.trim();
         const inputPlat = inputRaw.toUpperCase().replace(/\s+/g, '');
         const resultContainer = document.getElementById("resultContainer");
         const loadingText = document.getElementById("loadingText");
 
         if (!inputPlat) {
-alert("Silakan masukkan Plat Nomor kendaraan terlebih dahulu!");
-return;
-}
-resultContainer.innerHTML = "";
-loadingText.style.display = "block";
-try {
-if (!cachedData) {
-const response = await fetch(SCRIPT_URL);
-cachedData = await response.json();
-}
-loadingText.style.display = "none";
-const filtered = cachedData.filter(function(item) {
-return item.plat.replace(/\s+/g, '') === inputPlat;
-});
-if (filtered.length === 0) {
-resultContainer.innerHTML = 'Data pengajuan untuk plat nomor ' + inputRaw.toUpperCase() + ' tidak ditemukan.';
-return;
-}
-filtered.forEach(function(item) {
-let badgeClass = "badge";
-let borderColor = "#ffc107";
-const statusLower = item.status.toLowerCase();
-if (statusLower.indexOf("setuju") !== -1) {
-badgeClass = "badge badge-success";
-borderColor = "#198754";
-} else if (statusLower.indexOf("tolak") !== -1) {
-badgeClass = "badge badge-danger";
-borderColor = "#dc3545";
-} else if (statusLower.indexOf("selesai") !== -1) {
-badgeClass = "badge badge-primary";
-borderColor = "#0d6efd";
-}
-const noteHTML = (item.catatan && item.catatan !== "-")
-? 'Catatan Admin: ' + item.catatan + ''
-: "";
-const cardHTML = '' +
-'' +
-'' + item.plat + (item.pengajuan !== "-" ? " — " + item.pengajuan : "") + '' +
-'' + item.status + '' +
-'' +
-'Tanggal: ' + item.tanggal + ' | Pemohon: ' + item.nama + '' +
-noteHTML +
-'';
-resultContainer.insertAdjacentHTML("beforeend", cardHTML);
-});
-} catch (error) {
-loadingText.style.display = "none";
-resultContainer.innerHTML = 'Gagal memuat data. Pastikan koneksi internet lancar.';
-}
-}
+            alert("Silakan masukkan Plat Nomor kendaraan terlebih dahulu!");
+            return;
+        }
+
+        resultContainer.innerHTML = "";
+        loadingText.style.display = "block";
+
+        const ambilData = cachedData ? Promise.resolve(cachedData) : fetch(SCRIPT_URL).then(function(r) { return r.json(); });
+
+        ambilData
+            .then(function(data) {
+                cachedData = data;
+                loadingText.style.display = "none";
+
+                const filtered = cachedData.filter(function(item) {
+                    return item.plat.replace(/\s+/g, '') === inputPlat;
+                });
+
+                if (filtered.length === 0) {
+                    resultContainer.innerHTML = '<div class="alert">Data pengajuan untuk plat nomor <strong>' + inputRaw.toUpperCase() + '</strong> tidak ditemukan.</div>';
+                    return;
+                }
+
+                filtered.forEach(function(item) {
+                    let badgeClass = "badge";
+                    let borderColor = "#ffc107";
+                    const statusLower = item.status.toLowerCase();
+
+                    if (statusLower.indexOf("setuju") !== -1) {
+                        badgeClass = "badge badge-success";
+                        borderColor = "#198754";
+                    } else if (statusLower.indexOf("tolak") !== -1) {
+                        badgeClass = "badge badge-danger";
+                        borderColor = "#dc3545";
+                    } else if (statusLower.indexOf("selesai") !== -1) {
+                        badgeClass = "badge badge-primary";
+                        borderColor = "#0d6efd";
+                    }
+
+                    const noteHTML = (item.catatan && item.catatan !== "-") 
+                        ? '<div class="result-note"><strong>Catatan Admin:</strong> ' + item.catatan + '</div>' 
+                        : "";
+
+                    const cardHTML = '<div class="result-card" style="border-left-color: ' + borderColor + ';">' +
+                        '<div class="result-header">' +
+                            '<span>' + item.plat + (item.pengajuan !== "-" ? " — " + item.pengajuan : "") + '</span>' +
+                            '<span class="' + badgeClass + '">' + item.status + '</span>' +
+                        '</div>' +
+                        '<div class="result-meta">Tanggal: ' + item.tanggal + ' | Pemohon: ' + item.nama + '</div>' +
+                        noteHTML +
+                    '</div>';
+                    resultContainer.insertAdjacentHTML("beforeend", cardHTML);
+                });
+            })
+            .catch(function(error) {
+                loadingText.style.display = "none";
+                resultContainer.innerHTML = '<div class="alert alert-danger">Gagal memuat data. Pastikan koneksi internet lancar.</div>';
+            });
+    }
+</script>
+
+</body>
+</html>
+
